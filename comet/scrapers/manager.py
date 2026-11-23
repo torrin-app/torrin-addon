@@ -168,13 +168,27 @@ class ScraperManager:
                         self._scrape_wrapper(scraper_name_clean, scraper, request)
                     )
 
-        for future in asyncio.as_completed(tasks):
-            try:
-                yield await future
-            except Exception as e:
-                logger.error(
-                    f"Error during scraping: {e}"
-                )  # todo: better error handling
+        deadline = settings.SCRAPE_MAX_SECONDS
+        pending = [asyncio.ensure_future(t) for t in tasks]
+        try:
+            for future in asyncio.as_completed(pending, timeout=deadline):
+                try:
+                    yield await future
+                except asyncio.TimeoutError:
+                    done = sum(1 for t in pending if t.done())
+                    logger.warning(
+                        f"Scrape deadline {deadline}s reached; returning "
+                        f"{done}/{len(pending)} scrapers that finished"
+                    )
+                    break
+                except Exception as e:
+                    logger.error(
+                        f"Error during scraping: {e}"
+                    )  # todo: better error handling
+        finally:
+            for t in pending:
+                if not t.done():
+                    t.cancel()
 
 
 scraper_manager = ScraperManager()

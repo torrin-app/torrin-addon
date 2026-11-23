@@ -94,6 +94,11 @@ class AppSettings(BaseSettings):
     SCRAPE_WAIT_TIMEOUT: Optional[int] = (
         30  # Max time to wait for other instance to complete
     )
+    # Hard ceiling on a single stream request's scrapers. A slow scraper (scene
+    # sites behind Cloudflare, etc.) must not make the whole response exceed an
+    # aggregator's timeout (aiostreams defaults to 7s) and get every stream
+    # dropped. When the deadline hits, return whatever finished.
+    SCRAPE_MAX_SECONDS: Optional[float] = 5.0
     INDEXER_MANAGER_TYPE: Optional[str] = None
     INDEXER_MANAGER_URL: Optional[str] = "http://127.0.0.1:9117"
     INDEXER_MANAGER_API_KEY: Optional[str] = None
