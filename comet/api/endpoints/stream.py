@@ -1404,7 +1404,16 @@ async def stream(
             found = await usenet_search_task
 
             def _norm_rel(s):
-                return "".join(ch for ch in (s or "").lower() if ch.isalnum())
+                s = (s or "").lower()
+                # The cached filename keeps its video extension but the live
+                # indexer title does not, so strip it before comparing or the
+                # same release won't match.
+                for ext in (".mkv", ".mp4", ".avi", ".ts", ".m2ts", ".wmv",
+                            ".mov", ".flv", ".webm", ".mpg", ".mpeg", ".m4v"):
+                    if s.endswith(ext):
+                        s = s[: -len(ext)]
+                        break
+                return "".join(ch for ch in s if ch.isalnum())
 
             # Skip a live (uncached, down-arrow) result when the same release is
             # already in the list as a cached (⚡) stream, so a file the user has
