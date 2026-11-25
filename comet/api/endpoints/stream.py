@@ -1402,13 +1402,26 @@ async def stream(
             from RTN import parse as rtn_parse
 
             found = await usenet_search_task
-            seen = {(st.get("description") or "").split("\n")[0].lower() for st in final_streams}
+
+            def _norm_rel(s):
+                return "".join(ch for ch in (s or "").lower() if ch.isalnum())
+
+            # Skip a live (uncached, down-arrow) result when the same release is
+            # already in the list as a cached (⚡) stream, so a file the user has
+            # does not also show as a grabbable duplicate. Match on the normalized
+            # release name against existing filenames/descriptions.
+            seen = set()
+            for st in final_streams:
+                seen.add(_norm_rel((st.get("description") or "").split("\n")[0]))
+                seen.add(_norm_rel((st.get("behaviorHints") or {}).get("filename", "")))
+            seen.discard("")
             usenet_streams = []
             for res in found:
                 name = res.get("title", "")
-                if not name or name.lower() in seen:
+                key = _norm_rel(name)
+                if not name or key in seen:
                     continue
-                seen.add(name.lower())
+                seen.add(key)
                 size = res.get("size") or 0
                 components = format_components(
                     rtn_parse(name), name, None, size, "", config["resultFormat"]
