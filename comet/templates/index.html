@@ -1069,6 +1069,17 @@
           </sl-select>
           {% endif %}
           <sl-select
+            id="resultSources"
+            value="both"
+            label="Result Sources"
+            hoist
+            help-text="Which results to show: both debrid and usenet, only debrid, or only usenet."
+          >
+            <sl-option value="both">Debrid + Usenet</sl-option>
+            <sl-option value="debrid">Debrid only</sl-option>
+            <sl-option value="usenet">Usenet only</sl-option>
+          </sl-select>
+          <sl-select
             id="resultFormat"
             multiple
             label="Result Format"
@@ -1416,6 +1427,8 @@
             const debridStreamProxyPassword = document.getElementById("debridStreamProxyPassword").value;
             const streamRegionEl = document.getElementById("streamRegion");
             const streamRegion = streamRegionEl ? streamRegionEl.value : "auto";
+            const resultSourcesEl = document.getElementById("resultSources");
+            const resultSources = resultSourcesEl ? resultSourcesEl.value : "both";
 
             const debridServices = getDebridServices();
             const enableTorrentEl = document.getElementById("enableTorrent");
@@ -1436,6 +1449,7 @@
               showSeasonPacks: showSeasonPacks,
               resultFormat: selectedResultFormat,
               streamRegion: streamRegion,
+              resultSources: resultSources,
               debridServices: debridServices,
               enableTorrent: enableTorrent,
               deduplicateStreams: deduplicateStreams,
@@ -1838,6 +1852,8 @@
               document.getElementById("minBitrate").value = settings.minBitrate;
             if (settings.maxBitrate != null)
               document.getElementById("maxBitrate").value = settings.maxBitrate;
+            if (settings.resultSources)
+              document.getElementById("resultSources").value = settings.resultSources;
 
             // Handle multi-debrid format
             if (settings.debridServices && settings.debridServices.length > 0) {

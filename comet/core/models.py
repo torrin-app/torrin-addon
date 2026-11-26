@@ -1050,6 +1050,7 @@ class DebridServiceEntry(BaseModel):
 class ConfigModel(BaseModel):
     cachedOnly: Optional[bool] = False
     sortCachedUncachedTogether: Optional[bool] = False
+    resultSources: Optional[str] = "both"  # "both" | "debrid" | "usenet"
     removeTrash: Optional[bool] = True
     showSeasonPacks: Optional[bool] = False
     resultFormat: Optional[List[str]] = ["all"]

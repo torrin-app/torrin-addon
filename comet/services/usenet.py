@@ -21,44 +21,53 @@ async def get_cached_usenet(session: aiohttp.ClientSession, video_id: str, api_k
         return []
 
 
-async def search_usenet(session: aiohttp.ClientSession, imdb_id: str, api_key: str, title: str = "") -> list:
+_USENET_PAGE = 100
+
+
+async def _usenet_pages(session: aiohttp.ClientSession, base_params: dict, api_key: str, limit: int) -> list:
+    """Walk the indexer by page (the server caps each page at 100) up to limit, so
+    the addon can surface more than one page of usenet results."""
+    url = f"{settings.STREMTHRU_URL}/api/usenet/search"
+    headers = {"Authorization": f"Bearer {api_key}"}
+    out = []
+    offset = 0
+    while len(out) < limit:
+        params = {**base_params, "limit": str(min(_USENET_PAGE, limit - len(out))), "offset": str(offset)}
+        try:
+            async with session.get(url, headers=headers, params=params, timeout=aiohttp.ClientTimeout(total=15)) as resp:
+                if resp.status != 200:
+                    break
+                page = await resp.json()
+        except Exception as e:
+            logger.warning(f"Usenet search page failed: {e}")
+            break
+        if not page:
+            break
+        out.extend(page)
+        if len(page) < _USENET_PAGE:
+            break
+        offset += len(page)
+    return out[:limit]
+
+
+async def search_usenet(session: aiohttp.ClientSession, imdb_id: str, api_key: str, title: str = "", limit: int = 100) -> list:
     """Search user's Usenet indexer for a movie by IMDB ID."""
     if not settings.STREMTHRU_URL or not imdb_id:
         return []
-
-    try:
-        url = f"{settings.STREMTHRU_URL}/api/usenet/search"
-        params = {"imdb": imdb_id}
-        if title:
-            params["title"] = title
-        headers = {"Authorization": f"Bearer {api_key}"}
-        async with session.get(url, headers=headers, params=params, timeout=aiohttp.ClientTimeout(total=15)) as resp:
-            if resp.status != 200:
-                return []
-            return await resp.json()
-    except Exception as e:
-        logger.warning(f"Usenet movie search failed: {e}")
-        return []
+    base = {"imdb": imdb_id}
+    if title:
+        base["title"] = title
+    return await _usenet_pages(session, base, api_key, limit)
 
 
-async def search_usenet_series(session: aiohttp.ClientSession, imdb_id: str, season: int, episode: int, api_key: str, title: str = "") -> list:
+async def search_usenet_series(session: aiohttp.ClientSession, imdb_id: str, season: int, episode: int, api_key: str, title: str = "", limit: int = 100) -> list:
     """Search user's Usenet indexer for a TV episode by IMDB ID + season + episode."""
     if not settings.STREMTHRU_URL or not imdb_id or not season or not episode:
         return []
-
-    try:
-        url = f"{settings.STREMTHRU_URL}/api/usenet/search"
-        params = {"imdb": imdb_id, "season": str(season), "ep": str(episode)}
-        if title:
-            params["title"] = title
-        headers = {"Authorization": f"Bearer {api_key}"}
-        async with session.get(url, headers=headers, params=params, timeout=aiohttp.ClientTimeout(total=15)) as resp:
-            if resp.status != 200:
-                return []
-            return await resp.json()
-    except Exception as e:
-        logger.warning(f"Usenet series search failed: {e}")
-        return []
+    base = {"imdb": imdb_id, "season": str(season), "ep": str(episode)}
+    if title:
+        base["title"] = title
+    return await _usenet_pages(session, base, api_key, limit)
 
 
 async def get_job(session: aiohttp.ClientSession, job_id: str, api_key: str) -> dict | None:

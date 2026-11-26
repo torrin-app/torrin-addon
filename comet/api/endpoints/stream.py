@@ -803,14 +803,18 @@ async def stream(
     # Kick the uncached usenet search off now so its indexer round-trip overlaps
     # the scrape/availability/ranking work below instead of adding onto it.
     usenet_search_task = None
-    if debrid_entries and settings.STREMTHRU_URL:
+    _result_sources = config.get("resultSources") or "both"
+    if debrid_entries and settings.STREMTHRU_URL and _result_sources != "debrid":
         from comet.services.usenet import search_usenet, search_usenet_series
         _usenet_key = debrid_entries[0].get("apiKey", "")
+        # Fetch deeper when the user only wants usenet, since the list isn't being
+        # shared with debrid results.
+        _usenet_limit = 300 if _result_sources == "usenet" else 100
         if media_type == "movie":
-            _usenet_coro = search_usenet(session, id, _usenet_key, title)
+            _usenet_coro = search_usenet(session, id, _usenet_key, title, limit=_usenet_limit)
         else:
             _usenet_coro = search_usenet_series(
-                session, id, season, episode, _usenet_key, title
+                session, id, season, episode, _usenet_key, title, limit=_usenet_limit
             )
         usenet_search_task = asyncio.create_task(_usenet_coro)
 
@@ -1391,6 +1395,7 @@ async def stream(
                     "description": format_title_fn(components),
                     "url": signed_url,
                     "behaviorHints": behavior_hints,
+                    "_src": "usenet",
                 }
                 final_streams.insert(0, usenet_stream)
         except Exception as e:
@@ -1448,6 +1453,7 @@ async def stream(
                     "description": format_title_fn(components),
                     "url": play_url,
                     "behaviorHints": {"notWebReady": True, "filename": name, "videoSize": size},
+                    "_src": "usenet",
                 })
             insert_at = len(final_streams) - len(non_cached_results)
             final_streams[insert_at:insert_at] = usenet_streams
@@ -1474,6 +1480,16 @@ async def stream(
             ):
                 deduped[pos] = st
         final_streams = deduped
+
+    # Debrid/usenet source filter: keep only the kind the user asked for, then drop
+    # the internal tag before the streams go out.
+    if _result_sources != "both":
+        want_usenet = _result_sources == "usenet"
+        final_streams = [
+            s for s in final_streams if (s.get("_src") == "usenet") == want_usenet
+        ]
+    for s in final_streams:
+        s.pop("_src", None)
 
     final_streams = georoute_streams(request, final_streams, config.get("streamRegion"))
     has_results = len(final_streams) > 0
