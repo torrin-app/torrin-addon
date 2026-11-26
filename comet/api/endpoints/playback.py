@@ -28,6 +28,27 @@ router = APIRouter()
 USENET_PLAY_POLLS = 10
 USENET_PLAY_INTERVAL = 2.0
 
+# A single click makes Stremio hit /usenet/play several times within a few
+# milliseconds; without this each request fires its own grab and starts a
+# duplicate download. Single-flight the grab so concurrent requests for the same
+# click (api_key + result id) share one in-flight grab.
+_inflight_grabs: dict[str, asyncio.Task] = {}
+_inflight_grabs_lock = asyncio.Lock()
+
+
+async def _grab_once(key: str, factory):
+    async with _inflight_grabs_lock:
+        task = _inflight_grabs.get(key)
+        if task is None:
+            task = asyncio.create_task(factory())
+            _inflight_grabs[key] = task
+    try:
+        return await task
+    finally:
+        async with _inflight_grabs_lock:
+            if _inflight_grabs.get(key) is task:
+                del _inflight_grabs[key]
+
 
 async def cache_download_link(
     *,
@@ -311,7 +332,10 @@ async def usenet_play(
 
     session = await http_client_manager.get_session()
 
-    job = await grab_usenet(session, rid, title, imdb, api_key, source, nzb_url)
+    job = await _grab_once(
+        f"{api_key}:{rid}",
+        lambda: grab_usenet(session, rid, title, imdb, api_key, source, nzb_url),
+    )
     if job is None:
         return build_status_video_response(
             ["DOWNLOAD_SERVER_ERROR"], default_key="DOWNLOAD_SERVER_ERROR"
