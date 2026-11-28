@@ -1080,6 +1080,16 @@
             <sl-option value="usenet">Usenet only</sl-option>
           </sl-select>
           <sl-select
+            id="usenetStreamable"
+            value="instant"
+            label="Usenet Streamability"
+            hoist
+            help-text="Instant: hide compressed releases that can only be downloaded, not streamed. All: show them too."
+          >
+            <sl-option value="instant">Streamable only</sl-option>
+            <sl-option value="all">Show all</sl-option>
+          </sl-select>
+          <sl-select
             id="resultFormat"
             multiple
             label="Result Format"
@@ -1429,6 +1439,8 @@
             const streamRegion = streamRegionEl ? streamRegionEl.value : "auto";
             const resultSourcesEl = document.getElementById("resultSources");
             const resultSources = resultSourcesEl ? resultSourcesEl.value : "both";
+            const usenetStreamableEl = document.getElementById("usenetStreamable");
+            const usenetStreamable = usenetStreamableEl ? usenetStreamableEl.value : "instant";
 
             const debridServices = getDebridServices();
             const enableTorrentEl = document.getElementById("enableTorrent");
@@ -1450,6 +1462,7 @@
               resultFormat: selectedResultFormat,
               streamRegion: streamRegion,
               resultSources: resultSources,
+              usenetStreamable: usenetStreamable,
               debridServices: debridServices,
               enableTorrent: enableTorrent,
               deduplicateStreams: deduplicateStreams,
@@ -1854,6 +1867,8 @@
               document.getElementById("maxBitrate").value = settings.maxBitrate;
             if (settings.resultSources)
               document.getElementById("resultSources").value = settings.resultSources;
+            if (settings.usenetStreamable)
+              document.getElementById("usenetStreamable").value = settings.usenetStreamable;
 
             // Handle multi-debrid format
             if (settings.debridServices && settings.debridServices.length > 0) {

@@ -1429,11 +1429,18 @@ async def stream(
                 seen.add(_norm_rel((st.get("description") or "").split("\n")[0]))
                 seen.add(_norm_rel((st.get("behaviorHints") or {}).get("filename", "")))
             seen.discard("")
+            # A compressed release can only be downloaded and extracted, not
+            # streamed. Hide those by default; show them (labeled) when the user
+            # opts into "all". streamable is None when the result wasn't probed.
+            _usenet_streamable = config.get("usenetStreamable") or "instant"
             usenet_streams = []
             for res in found:
                 name = res.get("title", "")
                 key = _norm_rel(name)
                 if not name or key in seen:
+                    continue
+                streamable = res.get("streamable")
+                if _usenet_streamable == "instant" and streamable is False:
                     continue
                 seen.add(key)
                 size = res.get("size") or 0
@@ -1448,8 +1455,12 @@ async def stream(
                     f"&source={quote(str(res.get('source', '')), safe='')}"
                     f"&nzb_url={quote(str(res.get('nzb_url', '')), safe='')}"
                 )
+                if streamable is True:
+                    notice = _stream_notice_name(kodi, "[Torrin⚡ Usenet]", "[⚡] Torrin Usenet")
+                else:
+                    notice = _stream_notice_name(kodi, "[Torrin↓ Usenet]", "[↓] Torrin Usenet")
                 usenet_streams.append({
-                    "name": _stream_notice_name(kodi, "[Torrin↓ Usenet]", "[↓] Torrin Usenet"),
+                    "name": notice,
                     "description": format_title_fn(components),
                     "url": play_url,
                     "behaviorHints": {"notWebReady": True, "filename": name, "videoSize": size},
