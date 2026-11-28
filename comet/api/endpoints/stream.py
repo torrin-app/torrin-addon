@@ -1076,7 +1076,7 @@ async def stream(
         ranked_info_hashes=sorted_ranked,
         torrents=torrents,
         service_cache_status=service_cache_status,
-        max_results=config["maxResultsPerResolution"],
+        max_results=_effective_max_per_resolution(config),
         cached_only=bool(
             config["cachedOnly"] and debrid_entries and not enable_torrent
         ),
