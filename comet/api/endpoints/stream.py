@@ -1440,7 +1440,10 @@ async def stream(
                 if not name or key in seen:
                     continue
                 streamable = res.get("streamable")
-                if _usenet_streamable == "instant" and streamable is False:
+                # "instant" shows only confirmed-streamable releases; compressed
+                # and not-yet-probed ones are hidden (the background probe fills
+                # them in, so re-opening populates more).
+                if _usenet_streamable == "instant" and streamable is not True:
                     continue
                 seen.add(key)
                 size = res.get("size") or 0
@@ -1456,6 +1459,8 @@ async def stream(
                     f"&nzb_url={quote(str(res.get('nzb_url', '')), safe='')}"
                 )
                 if streamable is True:
+                    # Route confirmed-streamable picks to direct-stream (no cache).
+                    play_url += "&streamable=1"
                     notice = _stream_notice_name(kodi, "[Torrin⚡ Usenet]", "[⚡] Torrin Usenet")
                 else:
                     notice = _stream_notice_name(kodi, "[Torrin↓ Usenet]", "[↓] Torrin Usenet")

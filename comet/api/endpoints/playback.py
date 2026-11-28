@@ -16,7 +16,7 @@ from comet.debrid.manager import (build_account_key_hash, get_debrid,
                                   get_debrid_credentials)
 from comet.metadata.manager import MetadataScraper
 from comet.services.status_video import build_status_video_response
-from comet.services.usenet import best_stream_url, get_job, grab_usenet
+from comet.services.usenet import best_stream_url, get_job, grab_usenet, stream_usenet
 from comet.utils.georoute import georoute_url
 from comet.services.streaming.manager import custom_handle_stream_request
 from comet.utils.http_client import http_client_manager
@@ -320,6 +320,7 @@ async def usenet_play(
     title: str = Query(default=""),
     source: str = Query(default=""),
     nzb_url: str = Query(default=""),
+    streamable: str = Query(default=""),
 ):
     config = await resolve_config(b64config, strict_b64config=True)
     if not config:
@@ -331,6 +332,17 @@ async def usenet_play(
         return build_status_video_response(["BAD_REQUEST"], default_key="BAD_REQUEST")
 
     session = await http_client_manager.get_session()
+
+    # A confirmed-streamable release plays directly from the providers with no
+    # cache download. Fall through to cache-and-play if streaming is off or the
+    # release turns out not to be directly streamable.
+    if streamable == "1":
+        direct = await stream_usenet(session, rid, api_key, source, nzb_url)
+        if direct:
+            return RedirectResponse(
+                georoute_url(request, direct, config.get("streamRegion")),
+                status_code=302,
+            )
 
     job = await _grab_once(
         f"{api_key}:{rid}",
