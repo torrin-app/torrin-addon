@@ -254,6 +254,27 @@ def _episode_matching_policy(
     return is_imdb_episode_request, reject_unknown_episode_files
 
 
+_MAX_PER_RESOLUTION_CAP = 10
+
+
+def _effective_max_per_resolution(config) -> int:
+    """The per-resolution limit, with a hard ceiling so results stay fast to load
+    and cheap to probe even when the user leaves it unlimited or sets it high."""
+    v = config.get("maxResultsPerResolution") or 0
+    if v <= 0 or v > _MAX_PER_RESOLUTION_CAP:
+        return _MAX_PER_RESOLUTION_CAP
+    return v
+
+
+def _usenet_resolution_allowed(res_cfg, resolution: str) -> bool:
+    # Default to allowing on an unexpected shape, so a mapping miss shows the
+    # result rather than wrongly dropping it.
+    if not isinstance(res_cfg, dict) or not res_cfg:
+        return True
+    key = resolution if resolution == "unknown" else "r" + resolution
+    return bool(res_cfg.get(key, True))
+
+
 def _select_info_hashes_by_resolution(
     ranked_info_hashes,
     torrents: dict,
@@ -1433,6 +1454,10 @@ async def stream(
             # streamed. Hide those by default; show them (labeled) when the user
             # opts into "all". streamable is None when the result wasn't probed.
             _usenet_streamable = config.get("usenetStreamable") or "instant"
+            _res_cfg = config.get("resolutions")
+            _max_per_res = _effective_max_per_resolution(config)
+            _max_size_bytes = int((config.get("maxSize") or 0) * 1024 ** 3)
+            _usenet_per_res = defaultdict(int)
             usenet_streams = []
             for res in found:
                 name = res.get("title", "")
@@ -1445,10 +1470,19 @@ async def stream(
                 # them in, so re-opening populates more).
                 if _usenet_streamable == "instant" and streamable is not True:
                     continue
-                seen.add(key)
                 size = res.get("size") or 0
+                parsed = rtn_parse(name)
+                resolution = str(parsed.resolution)
+                if not _usenet_resolution_allowed(_res_cfg, resolution):
+                    continue
+                if _max_size_bytes and size > _max_size_bytes:
+                    continue
+                if _usenet_per_res[resolution] >= _max_per_res:
+                    continue
+                _usenet_per_res[resolution] += 1
+                seen.add(key)
                 components = format_components(
-                    rtn_parse(name), name, None, size, "", config["resultFormat"]
+                    parsed, name, None, size, "", config["resultFormat"]
                 )
                 play_url = (
                     f"{playback_base_url}/usenet/play"
