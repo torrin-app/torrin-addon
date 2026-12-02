@@ -1052,6 +1052,7 @@ class ConfigModel(BaseModel):
     sortCachedUncachedTogether: Optional[bool] = False
     resultSources: Optional[str] = "both"  # "both" | "debrid" | "usenet"
     usenetStreamable: Optional[str] = "instant"  # "instant" (hide download-only) | "all"
+    streamOrder: Optional[str] = "debrid"  # "debrid" | "usenet" (which source lists first)
     removeTrash: Optional[bool] = True
     showSeasonPacks: Optional[bool] = False
     resultFormat: Optional[List[str]] = ["all"]

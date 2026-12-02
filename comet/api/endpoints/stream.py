@@ -1505,7 +1505,10 @@ async def stream(
                     "behaviorHints": {"notWebReady": True, "filename": name, "videoSize": size},
                     "_src": "usenet",
                 })
-            insert_at = len(final_streams) - len(non_cached_results)
+            if config.get("streamOrder") == "usenet":
+                insert_at = 0
+            else:
+                insert_at = len(final_streams) - len(non_cached_results)
             final_streams[insert_at:insert_at] = usenet_streams
         except Exception as e:
             logger.warning(f"Usenet live search failed: {e}")
