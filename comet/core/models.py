@@ -149,7 +149,7 @@ class AppSettings(BaseSettings):
     # Geo-routing: pick the nearest stream relay for each viewer (host:lat:lng, comma-separated).
     # First entry is the default when a viewer's location is unknown. Add a relay = add a line.
     TORRIN_STREAM_RELAYS: Optional[str] = (
-        "beam-eu.torrin.app:50.9:6.9,beam-za.torrin.app:-26.2:28.0,beam-sg.torrin.app:1.35:103.8"
+        "beam-eu.torrin.app:50.9:6.9,beam-za.torrin.app:-26.2:28.0,beam-in.torrin.app:19.08:72.88,beam-america.torrin.app:33.75:-84.39"
     )
     # Country/continent geo db for locating a forwarded viewer IP (aggregators),
     # so relay routing follows the viewer, not the proxy. Shipped in the image.
