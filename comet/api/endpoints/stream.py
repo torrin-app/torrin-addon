@@ -825,7 +825,7 @@ async def stream(
     # the scrape/availability/ranking work below instead of adding onto it.
     usenet_search_task = None
     _result_sources = config.get("resultSources") or "both"
-    if debrid_entries and settings.STREMTHRU_URL and _result_sources != "debrid" and not settings.USENET_DISABLED:
+    if debrid_entries and settings.STREMTHRU_URL and _result_sources != "debrid":
         from comet.services.usenet import search_usenet, search_usenet_series
         _usenet_key = debrid_entries[0].get("apiKey", "")
         # Fetch deeper when the user only wants usenet, since the list isn't being
