@@ -308,11 +308,11 @@ def _select_info_hashes_by_resolution(
         }
 
     if prioritize_cached:
-        # Tier 1: R2 cached (cache_tier == "cached") - instant streaming
+        # Tier 1: R2 cached + Cairn (instant streaming)
         for info_hash in ranked_info_hashes:
             if not is_cached_by_hash.get(info_hash):
                 continue
-            if torrents[info_hash].get("cache_tier") != "cached":
+            if torrents[info_hash].get("cache_tier") not in ("cached", "cairn"):
                 continue
             try_select(info_hash)
 
@@ -320,7 +320,7 @@ def _select_info_hashes_by_resolution(
         for info_hash in ranked_info_hashes:
             if not is_cached_by_hash.get(info_hash):
                 continue
-            if torrents[info_hash].get("cache_tier") == "cached":
+            if torrents[info_hash].get("cache_tier") in ("cached", "cairn"):
                 continue
             try_select(info_hash)
 
@@ -1166,7 +1166,7 @@ async def stream(
             #   ☁️ accelerate — cached on a debrid provider (AD/RD/BYOK TB/PM), grabbed fast
             #   🧲 torrent    — uncached, downloaded on demand (slow)
             cache_tier = torrent.get("cache_tier", "")
-            is_cairn = torrent.get("tracker") == "Torrin Cairn"
+            is_cairn = cache_tier == "cairn"
             if is_cached and is_cairn:
                 stream_icon = "🗿"
                 stream_status = "K"
@@ -1221,7 +1221,7 @@ async def stream(
 
             if sort_mixed:
                 cached_results.append(the_stream)
-            elif is_cached and cache_tier == "cached":
+            elif is_cached and cache_tier in ("cached", "cairn"):
                 cached_results.append(the_stream)
             elif is_cached:
                 acceleratable_results.append(the_stream)

@@ -285,12 +285,15 @@ class StremThru:
         files = []
         cached_count = 0
         acceleratable_hashes = set()
+        cairn_hashes = set()
         for result in availability:
             for torrent in result:
                 if torrent["status"] not in ("cached", "acceleratable"):
                     continue
                 if torrent["status"] == "acceleratable":
                     acceleratable_hashes.add(torrent["hash"])
+                if torrent.get("cairn"):
+                    cairn_hashes.add(torrent["hash"])
 
                 cached_count += 1
                 hash = torrent["hash"]
@@ -311,7 +314,7 @@ class StremThru:
                         "season": None,
                         "episode": None,
                         "parsed": None,
-                        "cache_tier": "acceleratable" if hash in acceleratable_hashes else "cached",
+                        "cache_tier": "cairn" if hash in cairn_hashes else ("acceleratable" if hash in acceleratable_hashes else "cached"),
                     }
 
                     files.append(file_info)
@@ -381,7 +384,7 @@ class StremThru:
                             "seeders": seeders,
                             "tracker": tracker,
                             "sources": sources,
-                            "cache_tier": "acceleratable" if hash in acceleratable_hashes else "cached",
+                            "cache_tier": "cairn" if hash in cairn_hashes else ("acceleratable" if hash in acceleratable_hashes else "cached"),
                         }
 
                         files.append(file_info)
