@@ -1149,12 +1149,17 @@ async def stream(
             if kodi_meta is not None:
                 behavior_hints["cometKodiMetaV1"] = kodi_meta
 
-            # Three tiers:
+            # Four tiers:
+            #   🗿 cairn     — durable usenet archive, restores + streams instantly
             #   ⚡ instant   — already on Torrin's R2
             #   ☁️ accelerate — cached on a debrid provider (AD/RD/BYOK TB/PM), grabbed fast
             #   🧲 torrent    — uncached, downloaded on demand (slow)
             cache_tier = torrent.get("cache_tier", "")
-            if is_cached and cache_tier == "cached":
+            is_cairn = torrent.get("tracker") == "Torrin Cairn"
+            if is_cached and is_cairn:
+                stream_icon = "🗿"
+                stream_status = "K"
+            elif is_cached and cache_tier == "cached":
                 stream_icon = "⚡"
                 stream_status = "C"
             elif is_cached:
@@ -1188,7 +1193,7 @@ async def stream(
 
             if chilllink:
                 the_stream["_chilllink"] = format_chilllink(
-                    formatted_components, is_cached
+                    formatted_components, is_cached, is_cached and is_cairn
                 )
 
             file_index = torrent.get("fileIndex")

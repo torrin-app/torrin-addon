@@ -359,10 +359,12 @@ def format_title(components: dict):
     return "\n".join(lines)
 
 
-def format_chilllink(components: dict, cached: bool):
+def format_chilllink(components: dict, cached: bool, cairned: bool = False):
     metadata = []
 
-    if cached:
+    if cairned:
+        metadata.append("🗿 Cairn")
+    elif cached:
         metadata.append("⚡ Instant")
     else:
         metadata.append("⬇️ Not Cached")

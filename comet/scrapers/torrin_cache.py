@@ -67,6 +67,11 @@ class TorrinCacheScraper(BaseScraper):
                 file_name = files[0].get("file_name") if files else ""
                 title = file_name or result.get("name", "")
                 media_info = files[0].get("media_info") if files else None
+                # Cairned items are durable usenet archives, not in R2. Torrin still
+                # streams them instantly (restores on play), but tag the tracker so the
+                # stream shows a cairn badge instead of ⚡. The tracker is the only field
+                # that survives Comet's dict rebuild + torrent-cache DB round-trip.
+                cairned = bool(result.get("cairned"))
                 torrents.append(
                     {
                         "title": title,
@@ -75,14 +80,14 @@ class TorrinCacheScraper(BaseScraper):
                         # Ground-truth ffprobe metadata (resolution/codec/hdr/audio) from
                         # Torrin. Overrides the unreliable filename parse for the label.
                         "media_info": media_info,
-                        # Everything from /api/search is already cached in R2 = instant.
+                        # Everything from /api/search is instantly playable on Torrin.
                         # Give it a high seeder count so it ranks well and survives
                         # Comet's top-N filter + dedup (otherwise seeders=None sinks it
                         # to the bottom and a non-cached duplicate from another tracker
                         # gets kept/checked instead, so the cached copy never shows ⚡).
                         "seeders": 1000,
                         "size": int(result.get("size") or 0),
-                        "tracker": "Torrin",
+                        "tracker": "Torrin Cairn" if cairned else "Torrin",
                         "sources": [],
                     }
                 )
