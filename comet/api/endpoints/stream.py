@@ -21,6 +21,7 @@ from comet.services.debrid_account_scraper import (
 from comet.services.lock import DistributedLock
 from comet.services.orchestration import TorrentManager
 from comet.services.ranking import RELEASE_SOURCE_TRACKERS
+from comet.services.torrin_plan import blocked_plan_trackers
 from comet.services.trackers import trackers
 from comet.utils.georoute import georoute_streams
 from comet.utils.cache import (CachedJSONResponse, CachePolicies,
@@ -1085,6 +1086,16 @@ async def stream(
     ranked_info_hashes = (
         selected_info_hashes if selected_info_hashes is not None else sorted_ranked
     )
+
+    # Hide cairn + hoster/scene results from plans that can't use them (keyed on
+    # the tracker the Torrin scrapers tag). Fails open for non-Torrin users.
+    blocked_trackers = await blocked_plan_trackers(session, debrid_entries)
+    if blocked_trackers:
+        ranked_info_hashes = [
+            h
+            for h in ranked_info_hashes
+            if torrents[h].get("tracker") not in blocked_trackers
+        ]
 
     added_hashes = set()
 
