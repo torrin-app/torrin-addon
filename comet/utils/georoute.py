@@ -119,18 +119,20 @@ def cdn_host():
 def georoute_url(request, url, region=None, use_cdn=False):
     if not url:
         return url
+    parsed = urlparse(url)
+    # Only torrin stream hosts are rerouted; debrid/external links pass through
+    # untouched (their host is never one of ours).
+    if parsed.netloc not in RELAY_HOSTS:
+        return url
     if use_cdn:
         c = cdn_host()
         if c:
-            parsed = urlparse(url)
-            if parsed.netloc and parsed.netloc != c:
+            if parsed.netloc != c:
                 return urlunparse(parsed._replace(netloc=c))
             return url
+        # feature off: fall through to normal relay routing
     host = _pick_host(request, region)
-    if not host:
-        return url
-    parsed = urlparse(url)
-    if parsed.netloc in RELAY_HOSTS and parsed.netloc != host:
+    if host and parsed.netloc != host:
         return urlunparse(parsed._replace(netloc=host))
     return url
 
