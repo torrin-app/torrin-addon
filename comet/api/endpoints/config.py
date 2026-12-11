@@ -157,6 +157,7 @@ async def configure(
             "disableTorrentStreams": settings.DISABLE_TORRENT_STREAMS,
             "stremioApiPrefix": settings.STREMIO_API_PREFIX,
             "streamRegions": georoute.relay_options(),
+            "cdnEnabled": bool(georoute.cdn_host()),
         },
     )
 

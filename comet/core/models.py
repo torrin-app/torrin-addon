@@ -154,6 +154,10 @@ class AppSettings(BaseSettings):
     # Country/continent geo db for locating a forwarded viewer IP (aggregators),
     # so relay routing follows the viewer, not the proxy. Shipped in the image.
     GEOIP_DB_PATH: Optional[str] = "/app/data/dbip-country-lite.mmdb"
+    # Global Cloudflare CDN host (R2 lazy pull-through). Empty = feature off: the
+    # opt-in toggle stays hidden and cloudflareCdn configs are ignored. Set to
+    # e.g. "cdn.torrin.app" to light it up.
+    TORRIN_CDN_HOST: Optional[str] = ""
     # Pre-warm: when the background scraper finds a good torrent for a popular
     # title, also tell Torrin to cache the actual file (so the first user gets an
     # instant stream). Gated by TORRIN_PREWARM; auths with Torrin's internal secret.
@@ -1080,6 +1084,7 @@ class ConfigModel(BaseModel):
 
     debridStreamProxyPassword: Optional[str] = ""
     streamRegion: Optional[str] = "auto"
+    cloudflareCdn: Optional[bool] = False
     languages: Optional[dict] = rtn_settings_default_dumped["languages"]
     resolutions: Optional[dict] = rtn_settings_default_dumped["resolutions"]
     options: Optional[dict] = rtn_settings_default_dumped["options"]

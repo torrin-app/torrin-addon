@@ -301,7 +301,7 @@ async def playback(
         )
 
     return RedirectResponse(
-        georoute_url(request, download_url, config.get("streamRegion")),
+        georoute_url(request, download_url, config.get("streamRegion"), config.get("cloudflareCdn")),
         status_code=302,
     )
 
@@ -340,7 +340,7 @@ async def usenet_play(
         direct = await stream_usenet(session, rid, api_key, source, nzb_url)
         if direct:
             return RedirectResponse(
-                georoute_url(request, direct, config.get("streamRegion")),
+                georoute_url(request, direct, config.get("streamRegion"), config.get("cloudflareCdn")),
                 status_code=302,
             )
 
@@ -363,7 +363,7 @@ async def usenet_play(
 
     if url:
         return RedirectResponse(
-            georoute_url(request, url, config.get("streamRegion")),
+            georoute_url(request, url, config.get("streamRegion"), config.get("cloudflareCdn")),
             status_code=302,
         )
     return build_status_video_response(

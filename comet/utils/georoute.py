@@ -112,9 +112,20 @@ def _pick_host(request, region=None):
     return nearest_host(lat, lng)
 
 
-def georoute_url(request, url, region=None):
+def cdn_host():
+    return (settings.TORRIN_CDN_HOST or "").strip() or None
+
+
+def georoute_url(request, url, region=None, use_cdn=False):
     if not url:
         return url
+    if use_cdn:
+        c = cdn_host()
+        if c:
+            parsed = urlparse(url)
+            if parsed.netloc and parsed.netloc != c:
+                return urlunparse(parsed._replace(netloc=c))
+            return url
     host = _pick_host(request, region)
     if not host:
         return url
@@ -124,12 +135,9 @@ def georoute_url(request, url, region=None):
     return url
 
 
-def georoute_streams(request, streams, region=None):
-    host = _pick_host(request, region)
-    if not host:
-        return streams
+def georoute_streams(request, streams, region=None, use_cdn=False):
     for stream in streams:
         url = stream.get("url")
         if url:
-            stream["url"] = georoute_url(request, url, region)
+            stream["url"] = georoute_url(request, url, region, use_cdn)
     return streams

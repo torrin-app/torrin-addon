@@ -1560,7 +1560,7 @@ async def stream(
     for s in final_streams:
         s.pop("_src", None)
 
-    final_streams = georoute_streams(request, final_streams, config.get("streamRegion"))
+    final_streams = georoute_streams(request, final_streams, config.get("streamRegion"), config.get("cloudflareCdn"))
     has_results = len(final_streams) > 0
 
     return _stream_response(
