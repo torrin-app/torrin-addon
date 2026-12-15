@@ -21,7 +21,7 @@ from comet.services.debrid_account_scraper import (
 from comet.services.lock import DistributedLock
 from comet.services.orchestration import TorrentManager
 from comet.services.ranking import RELEASE_SOURCE_TRACKERS
-from comet.services.torrin_plan import blocked_plan_trackers
+from comet.services.torrin_plan import blocked_plan_trackers, torrentstream_allowed
 from comet.services.trackers import trackers
 from comet.utils.georoute import georoute_streams
 from comet.utils.torrentstream import torrentstream_url
@@ -1091,6 +1091,11 @@ async def stream(
         selected_info_hashes if selected_info_hashes is not None else sorted_ranked
     )
 
+    # Torrent direct-streaming is Standard/Pro only.
+    if torrentstream_on:
+        torrentstream_on = await torrentstream_allowed(session, debrid_entries)
+    ts_user_key = debrid_entries[0].get("apiKey", "") if debrid_entries else ""
+
     # Hide cairn + hoster/scene results from plans that can't use them (keyed on
     # the tracker the Torrin scrapers tag). Fails open for non-Torrin users.
     blocked_trackers = await blocked_plan_trackers(session, debrid_entries)
@@ -1275,7 +1280,7 @@ async def stream(
             cached_results.append(the_stream)
 
         if torrentstream_on:
-            ts_url = torrentstream_url(info_hash, torrent.get("fileIndex"))
+            ts_url = torrentstream_url(info_hash, torrent.get("fileIndex"), ts_user_key)
             if ts_url:
                 non_cached_results.append(
                     {

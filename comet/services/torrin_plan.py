@@ -40,13 +40,31 @@ async def blocked_plan_trackers(session, debrid_entries) -> set:
             return set()
         _cache[kh] = (now + _TTL, flags)
         hit = _cache[kh]
-    cairn_ok, hoster_ok = hit[1]
+    cairn_ok, hoster_ok, _ = hit[1]
     blocked = set()
     if not cairn_ok:
         blocked.add("Torrin Cairn")
     if not hoster_ok:
         blocked.update(("HDEncode", "Scene-RLS"))
     return blocked
+
+
+async def torrentstream_allowed(session, debrid_entries) -> bool:
+    """Torrent direct-streaming is a Standard/Pro feature. Fails closed: a
+    non-Torrin key or any error hides it rather than leaking to free plans."""
+    api_key = debrid_entries[0].get("apiKey", "") if debrid_entries else ""
+    if not api_key:
+        return False
+    kh = hashlib.sha256(api_key.encode()).hexdigest()
+    now = time.time()
+    hit = _cache.get(kh)
+    if not hit or hit[0] <= now:
+        flags = await _fetch_flags(session, api_key)
+        if flags is None:
+            return False
+        _cache[kh] = (now + _TTL, flags)
+        hit = _cache[kh]
+    return hit[1][2] in ("standard", "pro")
 
 
 async def _fetch_flags(session, api_key: str):
@@ -57,12 +75,13 @@ async def _fetch_flags(session, api_key: str):
             timeout=aiohttp.ClientTimeout(total=5),
         )
         if resp.status != 200:
-            return (True, True)
+            return (True, True, "")
         data = await resp.json()
         plan = data.get("plan") or {}
         return (
             (plan.get("cairn_max_bytes") or 0) > 0,
             (plan.get("hoster_monthly_bytes") or 0) > 0,
+            plan.get("id") or "",
         )
     except Exception as e:
         logger.warning(f"torrin plan flags fetch failed: {e}")
