@@ -23,7 +23,7 @@ from comet.services.orchestration import TorrentManager
 from comet.services.ranking import RELEASE_SOURCE_TRACKERS
 from comet.services.torrin_plan import blocked_plan_trackers, torrentstream_allowed
 from comet.services.trackers import trackers
-from comet.utils.georoute import georoute_streams
+from comet.utils.georoute import georoute_streams, georoute_url
 from comet.utils.torrentstream import torrentstream_url
 from comet.utils.cache import (CachedJSONResponse, CachePolicies,
                                check_etag_match, generate_etag,
@@ -1280,7 +1280,12 @@ async def stream(
             cached_results.append(the_stream)
 
         if torrentstream_on:
-            ts_url = torrentstream_url(info_hash, torrent.get("fileIndex"), ts_user_key)
+            ts_url = georoute_url(
+                request,
+                torrentstream_url(info_hash, torrent.get("fileIndex"), ts_user_key),
+                config.get("streamRegion"),
+                False,
+            )
             if ts_url:
                 non_cached_results.append(
                     {
