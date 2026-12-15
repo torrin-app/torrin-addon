@@ -158,6 +158,11 @@ class AppSettings(BaseSettings):
     # opt-in toggle stays hidden and cloudflareCdn configs are ignored. Set to
     # e.g. "cdn.torrin.app" to light it up.
     TORRIN_CDN_HOST: Optional[str] = ""
+    # Torrent direct-streaming engine (leech-while-watching, no caching). Empty =
+    # feature off: the opt-in toggle stays hidden. Set to the engine's public base
+    # e.g. "http://188.137.152.90:8095". Its key must match the engine's SIGNING_KEY.
+    TORRENT_STREAM_HOST: Optional[str] = ""
+    TORRENT_STREAM_SIGNING_KEY: Optional[str] = ""
     # Pre-warm: when the background scraper finds a good torrent for a popular
     # title, also tell Torrin to cache the actual file (so the first user gets an
     # instant stream). Gated by TORRIN_PREWARM; auths with Torrin's internal secret.
@@ -1085,6 +1090,7 @@ class ConfigModel(BaseModel):
     debridStreamProxyPassword: Optional[str] = ""
     streamRegion: Optional[str] = "auto"
     cloudflareCdn: Optional[bool] = False
+    torrentStream: Optional[bool] = False
     languages: Optional[dict] = rtn_settings_default_dumped["languages"]
     resolutions: Optional[dict] = rtn_settings_default_dumped["resolutions"]
     options: Optional[dict] = rtn_settings_default_dumped["options"]

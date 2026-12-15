@@ -158,6 +158,7 @@ async def configure(
             "stremioApiPrefix": settings.STREMIO_API_PREFIX,
             "streamRegions": georoute.relay_options(),
             "cdnEnabled": bool(georoute.cdn_host()),
+            "torrentStreamEnabled": bool(settings.TORRENT_STREAM_HOST),
         },
     )
 

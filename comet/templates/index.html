@@ -1075,6 +1075,13 @@
             >Use Cloudflare CDN</sl-checkbox
           >
           {% endif %}
+          {% if torrentStreamEnabled %}
+          <sl-checkbox
+            id="torrentStream"
+            help-text="Stream straight from the torrent swarm while it downloads. Nothing is cached. Best for titles we don't already have."
+            >Torrent Direct Stream</sl-checkbox
+          >
+          {% endif %}
           <sl-select
             id="resultSources"
             value="both"
@@ -1450,6 +1457,8 @@
             const showSeasonPacks = document.getElementById("showSeasonPacks").checked;
             const cloudflareCdn =
               document.getElementById("cloudflareCdn")?.checked || false;
+            const torrentStream =
+              document.getElementById("torrentStream")?.checked || false;
             const allowEnglishInLanguages = document.getElementById("allowEnglishInLanguages").checked;
             const removeUnknownLanguages = document.getElementById("removeUnknownLanguages").checked;
             const resultFormat = Array.from(document.getElementById("resultFormat").selectedOptions).map(option => option.value);
@@ -1481,6 +1490,7 @@
               removeTrash: removeTrash,
               showSeasonPacks: showSeasonPacks,
               cloudflareCdn: cloudflareCdn,
+              torrentStream: torrentStream,
               resultFormat: selectedResultFormat,
               streamRegion: streamRegion,
               resultSources: resultSources,
@@ -1882,6 +1892,8 @@
               document.getElementById("showSeasonPacks").checked = settings.showSeasonPacks;
             const cdnEl = document.getElementById("cloudflareCdn");
             if (cdnEl && settings.cloudflareCdn) cdnEl.checked = settings.cloudflareCdn;
+            const tsEl = document.getElementById("torrentStream");
+            if (tsEl && settings.torrentStream) tsEl.checked = settings.torrentStream;
             if (settings.maxResultsPerResolution !== null)
               document.getElementById("maxResultsPerResolution").value = settings.maxResultsPerResolution;
             if (settings.maxSize !== null)

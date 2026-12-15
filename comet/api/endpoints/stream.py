@@ -24,6 +24,7 @@ from comet.services.ranking import RELEASE_SOURCE_TRACKERS
 from comet.services.torrin_plan import blocked_plan_trackers
 from comet.services.trackers import trackers
 from comet.utils.georoute import georoute_streams
+from comet.utils.torrentstream import torrentstream_url
 from comet.utils.cache import (CachedJSONResponse, CachePolicies,
                                check_etag_match, generate_etag,
                                not_modified_response)
@@ -1047,6 +1048,9 @@ async def stream(
     api_prefix = STREMIO_API_PREFIX
     config_segment = f"/{b64config}" if b64config else ""
     playback_base_url = f"{base_playback_host}{api_prefix}{config_segment}"
+    torrentstream_on = bool(config.get("torrentStream")) and bool(
+        settings.TORRENT_STREAM_HOST
+    )
     quoted_title = quote(title)
     format_components = (
         get_formatted_components_plain if kodi else get_formatted_components
@@ -1269,6 +1273,29 @@ async def stream(
                 the_stream["sources"] = sources
 
             cached_results.append(the_stream)
+
+        if torrentstream_on:
+            ts_url = torrentstream_url(info_hash, torrent.get("fileIndex"))
+            if ts_url:
+                non_cached_results.append(
+                    {
+                        "name": _build_stream_name(
+                            kodi,
+                            "Direct",
+                            rtn_data.resolution,
+                            icon="🌊",
+                            formatted_components=formatted_components,
+                            seeders=torrent["seeders"],
+                            status="Direct",
+                        ),
+                        "description": formatted_title,
+                        "behaviorHints": {
+                            "bingeGroup": f"torrin-direct|{info_hash}",
+                            "filename": rtn_data.raw_title,
+                        },
+                        "url": ts_url,
+                    }
+                )
 
     # Merge Torrin local-library files into the cached (⚡) tier. They're instant
     # cached-equivalents, so format them exactly like cached streams and slot each
