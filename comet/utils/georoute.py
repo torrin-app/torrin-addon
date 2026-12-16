@@ -124,7 +124,9 @@ def georoute_url(request, url, region=None, use_cdn=False):
     # untouched (their host is never one of ours).
     if parsed.netloc not in RELAY_HOSTS:
         return url
-    if use_cdn:
+    # /ts is live torrent direct-streaming; the CF CDN only serves cached R2
+    # blobs, so never route /ts through it — region-route instead.
+    if use_cdn and not parsed.path.startswith("/ts/"):
         c = cdn_host()
         if c:
             if parsed.netloc != c:
