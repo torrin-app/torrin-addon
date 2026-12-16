@@ -1,12 +1,17 @@
 import hashlib
 import hmac
 import time
+from urllib.parse import quote
 
 from comet.core.models import settings
 
 
 def torrentstream_url(
-    info_hash: str, file_index=None, user_key: str = "", expiry_secs: int = 86400
+    info_hash: str,
+    file_index=None,
+    user_key: str = "",
+    trackers=None,
+    expiry_secs: int = 86400,
 ) -> str:
     host = (settings.TORRENT_STREAM_HOST or "").rstrip("/")
     if not host:
@@ -25,4 +30,9 @@ def torrentstream_url(
     url = f"{host}/t/{info_hash}/{idx}?expires={exp}&sig={sig}"
     if uid:
         url += f"&u={uid}"
+    # The release's own trackers speed up peer discovery; unsigned but safe (the
+    # infohash is signed, trackers only add peer sources).
+    for tr in (trackers or [])[:8]:
+        if tr:
+            url += f"&tr={quote(str(tr), safe='')}"
     return url

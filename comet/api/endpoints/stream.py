@@ -1282,7 +1282,12 @@ async def stream(
         if torrentstream_on:
             ts_url = georoute_url(
                 request,
-                torrentstream_url(info_hash, torrent.get("fileIndex"), ts_user_key),
+                torrentstream_url(
+                    info_hash,
+                    torrent.get("fileIndex"),
+                    ts_user_key,
+                    torrent.get("sources"),
+                ),
                 config.get("streamRegion"),
                 False,
             )
