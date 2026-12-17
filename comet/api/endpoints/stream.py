@@ -772,6 +772,7 @@ async def stream(
     cached_results = []
     acceleratable_results = []
     non_cached_results = []
+    directstream_results = []
 
     def _wait_response():
         logger.log(
@@ -1292,7 +1293,7 @@ async def stream(
                 False,
             )
             if ts_url:
-                non_cached_results.append(
+                directstream_results.append(
                     {
                         "name": _build_stream_name(
                             kodi,
@@ -1368,10 +1369,13 @@ async def stream(
         except Exception as e:
             logger.warning(f"Local library injection failed: {e}")
 
+    # When direct-stream is on, uncached results are hidden (direct-stream is how
+    # uncached titles are played) — keep cached + 🌊 Direct only.
+    uncached_tail = [] if torrentstream_on else non_cached_results
     if sort_mixed:
-        final_streams = cached_results + acceleratable_results + non_cached_results
+        final_streams = cached_results + acceleratable_results + directstream_results + uncached_tail
     else:
-        final_streams = cached_results + acceleratable_results + non_cached_results
+        final_streams = cached_results + acceleratable_results + directstream_results + uncached_tail
 
     # Inject IPTV cached streams.
     if debrid_entries and settings.STREMTHRU_URL:
@@ -1481,7 +1485,8 @@ async def stream(
             logger.warning(f"Usenet cache check failed: {e}")
 
     # Inject uncached usenet (live indexer search; gated to plan server-side).
-    if usenet_search_task is not None:
+    # Skipped when direct-stream is on — that mode hides all uncached results.
+    if usenet_search_task is not None and not torrentstream_on:
         try:
             from RTN import parse as rtn_parse
 
