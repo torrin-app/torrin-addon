@@ -1229,16 +1229,19 @@ async def stream(
             if is_cached:
                 added_hashes.add(info_hash)
 
-            if sort_mixed:
+            instant = is_cached and cache_tier in ("cached", "cairn")
+            if torrentstream_on and not instant:
+                pass
+            elif sort_mixed:
                 cached_results.append(the_stream)
-            elif is_cached and cache_tier in ("cached", "cairn"):
+            elif instant:
                 cached_results.append(the_stream)
             elif is_cached:
                 acceleratable_results.append(the_stream)
             else:
                 non_cached_results.append(the_stream)
 
-        if enable_torrent:
+        if enable_torrent and not torrentstream_on:
             if deduplicate_streams and info_hash in added_hashes:
                 continue
 
@@ -1369,8 +1372,8 @@ async def stream(
         except Exception as e:
             logger.warning(f"Local library injection failed: {e}")
 
-    # When direct-stream is on, uncached results are hidden (direct-stream is how
-    # uncached titles are played) — keep cached + 🌊 Direct only.
+    # When direct-stream is on, only instant ⚡/🗿 and 🌊 Direct are built above;
+    # ☁️ accelerate and 🧲 uncached (both trigger a cache) are dropped at source.
     uncached_tail = [] if torrentstream_on else non_cached_results
     if sort_mixed:
         final_streams = cached_results + acceleratable_results + directstream_results + uncached_tail
