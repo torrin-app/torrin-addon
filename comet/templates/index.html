@@ -1956,10 +1956,16 @@
               if (settings.languages.preferred)
                 document.getElementById("languages_preferred").value = settings.languages.preferred;
             }
-            if (settings.resolutions) {
-              const allResolutions = ALL_RESOLUTIONS;
-              const enabledResolutions = allResolutions.filter(res => settings.resolutions[res] !== false);
-              document.getElementById("resolutions").value = enabledResolutions;
+            if (settings.resolutions && typeof settings.resolutions === "object") {
+              const resEl = document.getElementById("resolutions");
+              // Only drop a resolution when it's explicitly false. Accept both the
+              // "r240p" field names and legacy "240p" keys from older configs.
+              const enabledResolutions = ALL_RESOLUTIONS.filter(res =>
+                settings.resolutions[res] !== false && settings.resolutions[res.replace(/^r/, "")] !== false);
+              resEl.value = enabledResolutions;
+              // Re-assert after the defaults IIFE / element upgrade settles, so a
+              // late "select all" default can't clobber the restored exclusions.
+              requestAnimationFrame(() => { resEl.value = enabledResolutions; });
             }
             if (settings.options?.remove_ranks_under !== undefined)
               document.getElementById("rankThreshold").value = settings.options.remove_ranks_under;
